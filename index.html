@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线索转化 · 进度跟进监控表 — 520·720首月考核</title>
+<style>
+  :root {
+    --bg:#f5f6fa; --card:#fff; --primary:#4f46e5; --danger:#ef4444;
+    --warning:#f59e0b; --success:#10b981; --text:#1e293b; --text2:#64748b;
+    --border:#e2e8f0; --shadow:0 1px 3px rgba(0,0,0,.08); --radius:12px;
+    --gold:#f59e0b; --silver:#94a3b8; --bronze:#d97706;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  .container{max-width:1260px;margin:0 auto;padding:24px 20px}
+
+  header{text-align:center;margin-bottom:28px}
+  header h1{font-size:30px;font-weight:800;color:var(--primary);letter-spacing:-.5px}
+  header p{color:var(--text2);font-size:14px;margin-top:4px}
+
+  /* KPI 卡片 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+  .card{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;overflow:hidden}
+  .card .label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;font-weight:600}
+  .card .value{font-size:30px;font-weight:800;line-height:1.1}
+  .card .sub{font-size:11px;color:var(--text2);margin-top:4px}
+  .card .icon-badge{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.15}
+
+  .bar-wrap{background:#e2e8f0;border-radius:20px;height:20px;overflow:hidden;display:flex;margin-top:10px}
+  .bar-done{background:var(--success);transition:width .6s;border-radius:20px}
+  .bar-warn{background:var(--warning);transition:width .6s;border-radius:20px}
+
+  /* 输入区 */
+  .input-section{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px}
+  .input-section h2{font-size:17px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .input-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .input-group{flex:1;min-width:160px}
+  .input-group label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:600}
+  .input-group input, .input-group select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:15px;outline:none;transition:border-color .2s;font-family:inherit}
+  .input-group input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+  .input-group input.readonly{background:#f8fafc;color:var(--text2);cursor:default}
+  .btn{padding:9px 22px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:#4338ca}
+  .btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+  .btn-outline:hover{background:#f5f3ff}
+
+  /* 表格区块 */
+  .section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;margin-bottom:20px}
+  .section h2{font-size:17px;padding:16px 20px 0;display:flex;align-items:center;gap:8px}
+  .section .subtitle{padding:4px 20px 0;font-size:12px;color:var(--text2)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px 14px;text-align:center;border-bottom:1px solid var(--border);font-size:13px}
+  th{background:#f8fafc;font-weight:700;color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+  tr:last-child td{border-bottom:none}
+  .highlight{background:#fef3c7;font-weight:700}
+
+  /* 英雄榜 */
+  .hero-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:6px 20px 20px}
+  .hero-card{border-radius:10px;padding:16px;border:1px solid var(--border);position:relative;overflow:hidden;transition:transform .15s}
+  .hero-card:hover{transform:translateY(-2px)}
+  .hero-card.rank1{background:linear-gradient(135deg,#fffdf5,#fff7e0);border-color:#fcd34d}
+  .hero-card.rank2{background:linear-gradient(135deg,#f8fafc,#f1f5f9);border-color:#cbd5e1}
+  .hero-card.rank3{background:linear-gradient(135deg,#fefcf8,#fef7ec);border-color:#e2d5b7}
+  .hero-card.rank4{background:#fafafa}
+  .hero-card .rank-badge{position:absolute;top:0;right:12px;font-size:40px;font-weight:900;opacity:.08;line-height:1}
+  .hero-card .hero-name{font-weight:700;font-size:16px;margin-bottom:6px}
+  .hero-card .hero-stats{display:flex;gap:20px;font-size:13px}
+  .hero-card .hero-stats span{display:flex;flex-direction:column}
+  .hero-card .hero-stats .stat-val{font-weight:800;font-size:20px;line-height:1.2}
+  .hero-card .hero-stats .stat-lbl{font-size:10px;color:var(--text2)}
+  .hero-card .hero-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;margin-top:8px;font-weight:600}
+  .tag-gold{background:#fef3c7;color:#b45309}
+  .tag-blue{background:#dbeafe;color:#1e40af}
+  .tag-purple{background:#f3e8ff;color:#7c3aed}
+  .tag-green{background:#d1fae5;color:#065f46}
+
+  .hero-summary{display:flex;gap:16px;flex-wrap:wrap;padding:4px 20px 16px;align-items:center}
+  .hero-summary .hs-item{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  .hero-summary .hs-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .hs-dot.on{background:var(--success)}
+  .hs-dot.off{background:var(--border)}
+
+  /* 销售拆解（区分已开单） */
+  .sales-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-top:12px}
+  .sales-chip{background:#f1f5f9;border-radius:10px;padding:10px 12px;text-align:center;border:1px solid var(--border);position:relative;transition:all .2s}
+  .sales-chip.opened{background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border-color:#a7f3d0;box-shadow:0 1px 4px rgba(16,185,129,.08)}
+  .sales-chip .name{font-weight:600;font-size:13px}
+  .sales-chip .deals{font-size:22px;font-weight:800;color:var(--primary);margin-top:2px}
+  .sales-chip.opened .deals{color:var(--success)}
+  .sales-chip .tag{font-size:10px;color:var(--text2)}
+  .sales-chip .badge{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--success);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+  /* 预警 */
+  .alert{padding:12px 16px;border-radius:8px;margin:10px 0;font-size:13px;font-weight:600}
+  .alert.danger{background:#fef2f2;color:var(--danger);border:1px solid #fecaca}
+  .alert.warn{background:#fffbeb;color:#d97706;border:1px solid #fde68a}
+  .alert.ok{background:#f0fdf4;color:#059669;border:1px solid #a7f3d0}
+  .alert.info{background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe}
+
+  /* 时间线 */
+  .timeline{display:flex;gap:0;margin:14px 0;position:relative}
+  .tl-item{flex:1;text-align:center;position:relative;padding-top:22px}
+  .tl-item::before{content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);width:13px;height:13px;border-radius:50%;background:var(--border);z-index:1}
+  .tl-item.done::before{background:var(--success)}
+  .tl-item.active::before{background:var(--primary);box-shadow:0 0 0 4px rgba(79,70,229,.2)}
+  .tl-item .tl-date{font-size:11px;color:var(--text2)}
+  .tl-item .tl-label{font-size:12px;font-weight:700;margin-top:2px}
+  .tl-line{position:absolute;top:11px;left:0;right:0;height:2px;background:var(--border);z-index:0}
+
+  /* 排名榜 */
+  .rank-table-wrap{overflow-x:auto;padding:6px 20px 20px}
+  .rank-table{width:100%;border-collapse:collapse}
+  .rank-table th{background:linear-gradient(135deg,#1e293b,#334155);color:#fff;font-size:11px;padding:10px 14px;text-align:center;font-weight:600}
+  .rank-table td{padding:10px 14px;text-align:center;border-bottom:1px solid var(--border);font-size:13px}
+  .rank-table .rank-num{font-weight:900;font-size:18px;width:50px}
+  .rank-table .rank-1{color:#f59e0b}
+  .rank-table .rank-2{color:#94a3b8}
+  .rank-table .rank-3{color:#d97706}
+  .rank-table .rank-name{font-weight:700;font-size:14px}
+  .rank-table .rank-deals{font-weight:800;font-size:16px;color:var(--primary)}
+  .rank-table .rank-deals.zero{color:var(--text2)}
+  .rank-table .rank-revenue{font-weight:700;color:#7c3aed}
+  .rank-table .rank-avg{color:var(--text2);font-size:12px}
+  .rank-table tr.top-row{background:linear-gradient(90deg,#fffdf5 0%,#fff 100%)}
+  .rank-table tr.mid-row{background:#fff}
+  .rank-table tr.empty-row{background:#fafafa;color:var(--text2)}
+  .rank-table .rank-bar-wrap{width:80px;height:6px;background:#e2e8f0;border-radius:3px;display:inline-block;vertical-align:middle}
+  .rank-table .rank-bar-fill{height:6px;background:var(--success);border-radius:3px;transition:width .6s}
+  .rank-table .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .status-dot.on{background:var(--success)}
+  .status-dot.off{background:var(--border)}
+
+  /* 新增：收款汇总条 */
+  .money-bar{display:flex;gap:24px;flex-wrap:wrap;padding:14px 20px;background:linear-gradient(135deg,#faf5ff,#fdf2f8);border-radius:10px;margin:12px 20px 20px;border:1px solid #e9d5ff;align-items:center}
+  .money-bar .mb-item{display:flex;flex-direction:column}
+  .money-bar .mb-val{font-size:24px;font-weight:800;color:#7c3aed}
+  .money-bar .mb-lbl{font-size:11px;color:var(--text2);font-weight:600}
+  .money-bar .mb-sep{width:1px;height:32px;background:var(--border)}
+
+  .note{font-size:11px;color:var(--text2);text-align:center;margin-top:20px;padding:0 20px 16px}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>📊 线索转化 · 进度跟进监控表</h1>
+    <p>5.20下发 → 7.20首月考核（目标3%·60条）｜ 数据截止 2026.6.2 ｜ 报告生成 2026.6.3</p>
+  </header>
+
+  <!-- ====== 8个KPI卡片 ====== -->
+  <div class="grid">
+    <div class="card" style="border-top:3px solid var(--primary);">
+      <div class="label">📥 累计下发线索</div>
+      <div class="value" id="kpiDispatched">--</div>
+      <div class="sub">目标 2,000 条（520-620）</div>
+      <div class="bar-wrap"><div class="bar-done" id="barDispatch" style="width:0%"></div></div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--success);">
+      <div class="label">✅ 已转化</div>
+      <div class="value" id="kpiConverted">--</div>
+      <div class="sub">首月目标 60 条（3%）</div>
+      <div class="bar-wrap"><div class="bar-done" id="barConvert" style="width:0%"></div></div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--warning);">
+      <div class="label">📈 转化率</div>
+      <div class="value" id="kpiRate">--</div>
+      <div class="sub">目标 ≥ 3.0%</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--danger);">
+      <div class="label">🎯 距720考核 GAP</div>
+      <div class="value" id="kpiGap">--</div>
+      <div class="sub" id="kpiGapSub">--</div>
+    </div>
+    <div class="card" style="border-top:3px solid #7c3aed;">
+      <div class="label">💰 总收款金额</div>
+      <div class="value" style="color:#7c3aed;" id="kpiRevenue">--</div>
+      <div class="sub">已开单 4 人</div>
+    </div>
+    <div class="card" style="border-top:3px solid #0891b2;">
+      <div class="label">👤 已开单 / 总销售</div>
+      <div class="value" style="color:#0891b2;">4 / 10</div>
+      <div class="sub">开单率 40%</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--warning);">
+      <div class="label">🥇 单量王</div>
+      <div class="value" style="font-size:22px;color:var(--gold)">董晓玉 · 3单</div>
+      <div class="sub">收款 ¥4,000</div>
+    </div>
+    <div class="card" style="border-top:3px solid #7c3aed;">
+      <div class="label">💎 金额王</div>
+      <div class="value" style="font-size:22px;color:#7c3aed">夏忠秋 · 1单</div>
+      <div class="sub">收款 ¥20,000</div>
+    </div>
+  </div>
+
+  <!-- ====== 数据录入区 ====== -->
+  <div class="input-section">
+    <h2>⚙️ 数据录入（已预填英雄榜数据）</h2>
+    <div class="input-row">
+      <div class="input-group">
+        <label>截止6月2日累计下发线索数</label>
+        <input type="number" id="inDispatched" placeholder="请输入实际下发数" value="903" min="0" oninput="recalc()">
+      </div>
+      <div class="input-group">
+        <label>截止6月2日已转化线索数</label>
+        <input type="number" id="inConverted" class="readonly" value="7" min="0" readonly title="已根据英雄榜自动汇总，修改英雄榜明细自动更新">
+      </div>
+      <div class="input-group">
+        <label>当前日期</label>
+        <input type="date" id="inToday" value="2026-06-03" onchange="recalc()">
+      </div>
+      <div class="input-group">
+        <label>考核目标（条）</label>
+        <input type="number" id="inTarget" value="60" min="1" oninput="recalc()">
+      </div>
+      <button class="btn btn-primary" onclick="recalc()">🔄 刷新计算</button>
+      <button class="btn btn-outline" onclick="resetAll()">📋 恢复默认</button>
+    </div>
+    <div id="gapMsg" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- ====== 转化英雄榜 ====== -->
+  <div class="section">
+    <h2>🏆 本期英雄榜（截止6.2）</h2>
+    <div class="subtitle">恭喜以下同学率先突破！已开单 4/10 人 · 累计 7 单 · 总收款 ¥39,000</div>
+
+    <div class="hero-grid">
+      <!-- Rank 1: 董晓玉 3单 4000元 单量最多 -->
+      <div class="hero-card rank1">
+        <div class="rank-badge">🥇</div>
+        <div class="hero-name">🥇 董晓玉</div>
+        <div class="hero-stats">
+          <span><span class="stat-val" style="color:var(--gold)">3</span><span class="stat-lbl">单量</span></span>
+          <span><span class="stat-val">¥4,000</span><span class="stat-lbl">收款</span></span>
+          <span><span class="stat-val">¥1,333</span><span class="stat-lbl">单均</span></span>
+        </div>
+        <span class="hero-tag tag-blue">📦 单量最多</span>
+      </div>
+      <!-- Rank 2: 徐红甫 2单 11000元 首单突破 -->
+      <div class="hero-card rank2">
+        <div class="rank-badge">🥈</div>
+        <div class="hero-name">🥈 徐红甫</div>
+        <div class="hero-stats">
+          <span><span class="stat-val" style="color:var(--silver)">2</span><span class="stat-lbl">单量</span></span>
+          <span><span class="stat-val">¥11,000</span><span class="stat-lbl">收款</span></span>
+          <span><span class="stat-val">¥5,500</span><span class="stat-lbl">单均</span></span>
+        </div>
+        <span class="hero-tag tag-green">🚀 首单突破</span>
+      </div>
+      <!-- Rank 3: 夏忠秋 1单 20000元 金额之王 -->
+      <div class="hero-card rank3">
+        <div class="rank-badge">🥉</div>
+        <div class="hero-name">🥉 夏忠秋</div>
+        <div class="hero-stats">
+          <span><span class="stat-val" style="color:var(--bronze)">1</span><span class="stat-lbl">单量</span></span>
+          <span><span class="stat-val">¥20,000</span><span class="stat-lbl">收款</span></span>
+          <span><span class="stat-val">¥20,000</span><span class="stat-lbl">单均</span></span>
+        </div>
+        <span class="hero-tag tag-purple">💰 金额之王</span>
+      </div>
+      <!-- Rank 4: 柳江 1单 4000元 稳步开局 -->
+      <div class="hero-card rank4">
+        <div class="rank-badge">4</div>
+        <div class="hero-name">🏅 柳江</div>
+        <div class="hero-stats">
+          <span><span class="stat-val">1</span><span class="stat-lbl">单量</span></span>
+          <span><span class="stat-val">¥4,000</span><span class="stat-lbl">收款</span></span>
+          <span><span class="stat-val">¥4,000</span><span class="stat-lbl">单均</span></span>
+        </div>
+        <span class="hero-tag tag-green">✨ 稳步开局</span>
+      </div>
+    </div>
+
+    <!-- 英雄榜可编辑 -->
+    <div style="padding:0 20px 16px;">
+      <details>
+        <summary style="cursor:pointer;font-size:13px;color:var(--text2);font-weight:600;">📝 编辑英雄榜明细（修改后自动刷新）</summary>
+        <table style="margin-top:8px;">
+          <thead><tr><th>销售</th><th>已开单数</th><th>收款金额（元）</th><th>标签</th></tr></thead>
+          <tbody id="heroEditBody"></tbody>
+        </table>
+      </details>
+    </div>
+  </div>
+
+  <!-- ====== 销售业绩排名榜 ====== -->
+  <div class="section">
+    <h2>📋 销售业绩排名榜（全10人）</h2>
+    <div class="subtitle">按单量↓ 收款↓ 排序 · 总7单 · 总收款 ¥39,000 · 开单率 40%</div>
+    <div class="rank-table-wrap" id="rankingTableWrap"></div>
+  </div>
+
+  <!-- ====== 时间线 ====== -->
+  <div class="section">
+    <h2>⏱ 关键节点时间线</h2>
+    <div style="padding:10px 20px 18px;position:relative;">
+      <div class="tl-line" style="width:calc(100% - 40px);left:20px;"></div>
+      <div class="timeline">
+        <div class="tl-item done"><div class="tl-date">5月20日</div><div class="tl-label">开始下发</div></div>
+        <div class="tl-item done"><div class="tl-date">6月2日</div><div class="tl-label">数据截止</div></div>
+        <div class="tl-item active"><div class="tl-date">6月3日</div><div class="tl-label">今日监控</div></div>
+        <div class="tl-item"><div class="tl-date">6月20日</div><div class="tl-label">下发截止<small>2000条</small></div></div>
+        <div class="tl-item"><div class="tl-date">7月20日</div><div class="tl-label">首月考核<small>60条</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 三级目标拆解 ====== -->
+  <div class="section">
+    <h2>📐 三级转化目标 & 缺口拆解</h2>
+    <table>
+      <thead><tr><th>考核节点</th><th>考核时间</th><th>目标转化率</th><th>目标数</th><th>已转化</th><th>缺口</th><th>完成率</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>🔴 首月</strong></td><td>7月20日</td><td>3%</td><td class="highlight">60条</td>
+          <td id="t1now">--</td><td id="t1gap">--</td><td id="t1pct">--</td>
+        </tr>
+        <tr>
+          <td><strong>🟡 4月</strong></td><td>10月20日</td><td>5%</td><td>100条</td>
+          <td id="t2now">--</td><td id="t2gap">--</td><td id="t2pct">--</td>
+        </tr>
+        <tr>
+          <td><strong>🟢 12月</strong></td><td>次年6月20日</td><td>8%</td><td>160条</td>
+          <td id="t3now">--</td><td id="t3gap">--</td><td id="t3pct">--</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ====== 每人每周拆解 ====== -->
+  <div class="section">
+    <h2>👥 10人销售团队 · 每人每周目标拆解</h2>
+    <div style="padding:0 20px;">
+
+      <!-- 拆解结果卡片 -->
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px;">
+        <div class="card" style="border-top:3px solid var(--primary);">
+          <div class="label">📅 剩余天数</div>
+          <div class="value" id="remainDays" style="font-size:26px;">--</div>
+          <div class="sub">距 2026.7.20</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--primary);">
+          <div class="label">📅 剩余自然周</div>
+          <div class="value" id="remainWeeks" style="font-size:26px;">--</div>
+          <div class="sub">用于拆解</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--danger);">
+          <div class="label">🎯 总缺口</div>
+          <div class="value" id="totalGap" style="font-size:26px;">--</div>
+          <div class="sub">60条 - 已转化</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--warning);">
+          <div class="label">👤 每人每周</div>
+          <div class="value" id="perPersonWeek" style="font-size:26px;">--</div>
+          <div class="sub">单/人/周</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--success);">
+          <div class="label">👤 每人每天</div>
+          <div class="value" id="perPersonDay" style="font-size:26px;">--</div>
+          <div class="sub">单/人/天</div>
+        </div>
+      </div>
+
+      <!-- 10人销售卡片（区分已开单/未开单） -->
+      <h3 style="font-size:14px;margin-bottom:8px;color:var(--text2);">👤 10名销售 · 已开单🟢 vs 待开单⚪ · 每人每周目标 <strong id="ppwLabel">--</strong></h3>
+      <div class="sales-grid" id="salesGrid"></div>
+
+      <!-- 每周计划 -->
+      <div style="margin-top:20px;padding-bottom:20px;">
+        <table>
+          <thead><tr><th>周次</th><th>日期区间</th><th>每周需完成</th><th>累计</th><th>完成率</th></tr></thead>
+          <tbody id="weeklyPlan"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 下发节奏 ====== -->
+  <div class="section">
+    <h2>📤 线索下发节奏预估（5.20-6.20 · 均匀模型）</h2>
+    <table>
+      <thead><tr><th>时间段</th><th>天数</th><th>预计下发</th><th>累计</th><th>完成度</th></tr></thead>
+      <tbody id="dispatchRhythm"></tbody>
+    </table>
+    <div class="note" style="margin-top:0;">* 按2,000条/31天均匀分发估算，实际以系统下发数据为准</div>
+  </div>
+
+  <p class="note">数据截止：2026年6月2日 ｜ 10名销售：惠红玉、于洋、董晓玉、卢艳、徐红甫、王潇、万斯琦、朱燕昭、柳江、夏忠秋 ｜ 首月考核 7.20</p>
+</div>
+
+<script>
+// ===== 英雄榜数据源（可编辑） =====
+const HERO_DATA = [
+  { name:'董晓玉', deals:3, revenue:4000, tag:'📦 单量最多', tagClass:'tag-blue' },
+  { name:'徐红甫', deals:2, revenue:11000, tag:'🚀 首单突破', tagClass:'tag-green' },
+  { name:'夏忠秋', deals:1, revenue:20000, tag:'💰 金额之王', tagClass:'tag-purple' },
+  { name:'柳江', deals:1, revenue:4000, tag:'✨ 稳步开局', tagClass:'tag-green' },
+];
+
+const ALL_SALES = ['惠红玉','于洋','董晓玉','卢艳','徐红甫','王潇','万斯琦','朱燕昭','柳江','夏忠秋'];
+const TOTAL_DISPATCH = 2000;
+const TARGET_M1 = 60;
+const TARGET_M4 = 100;
+const TARGET_M12 = 160;
+
+function getHeroMap() {
+  const m = {};
+  HERO_DATA.forEach(h => { m[h.name] = h; });
+  return m;
+}
+
+function getTotalConverted() {
+  return HERO_DATA.reduce((s,h) => s + h.deals, 0);
+}
+
+function getTotalRevenue() {
+  return HERO_DATA.reduce((s,h) => s + h.revenue, 0);
+}
+
+// ===== 主计算 =====
+function recalc() {
+  const dispatched = parseInt(document.getElementById('inDispatched').value) || 0;
+  const converted = getTotalConverted();
+  const revenue = getTotalRevenue();
+  const today = new Date(document.getElementById('inToday').value + 'T00:00:00+08:00');
+  const deadline = new Date('2026-07-20T00:00:00+08:00');
+  const target = parseInt(document.getElementById('inTarget').value) || 60;
+  const heroMap = getHeroMap();
+  const openedCount = HERO_DATA.length;
+
+  // 同步已转化输入框
+  document.getElementById('inConverted').value = converted;
+
+  // 基础指标
+  const rate = dispatched > 0 ? (converted / dispatched * 100) : 0;
+  const gap = Math.max(0, target - converted);
+  const dispatchProgress = dispatched / TOTAL_DISPATCH * 100;
+  const convertProgress = converted / target * 100;
+
+  // 时间
+  const msPerDay = 86400000;
+  const remainDays = Math.max(0, Math.ceil((deadline - today) / msPerDay));
+  const remainWeeks = Math.max(0.1, remainDays / 7);
+
+  // 拆解
+  const perPersonWeek = gap / 10 / remainWeeks;
+  const perPersonDay = gap / 10 / remainDays;
+
+  // === KPI卡片 ===
+  document.getElementById('kpiDispatched').textContent = dispatched.toLocaleString() + ' 条';
+  document.getElementById('kpiConverted').textContent = converted.toLocaleString() + ' 条';
+  document.getElementById('kpiRate').textContent = rate.toFixed(2) + '%';
+  document.getElementById('kpiGap').textContent = gap.toLocaleString() + ' 条';
+  document.getElementById('kpiGapSub').textContent = gap===0 ? '🎉 已达成！' : `剩余 ${remainDays} 天 / ${remainWeeks.toFixed(1)} 周`;
+  document.getElementById('kpiRevenue').textContent = '¥' + revenue.toLocaleString();
+  document.getElementById('barDispatch').style.width = Math.min(100, dispatchProgress) + '%';
+  document.getElementById('barConvert').style.width = Math.min(100, convertProgress) + '%';
+
+  // 预警
+  const gapEl = document.getElementById('gapMsg');
+  if (gap === 0) {
+    gapEl.innerHTML = '<div class="alert ok">🎉 已完成首月60条转化目标！</div>';
+  } else if (perPersonWeek <= 0.5) {
+    gapEl.innerHTML = `<div class="alert ok">✅ 节奏良好：每人每周仅需 ${perPersonWeek.toFixed(2)} 单，压力可控</div>`;
+  } else if (perPersonWeek <= 1.0) {
+    gapEl.innerHTML = `<div class="alert warn">⚠️ 需关注：每人每周需 ${perPersonWeek.toFixed(2)} 单，略有压力</div>`;
+  } else {
+    gapEl.innerHTML = `<div class="alert danger">🔴 预警：每人每周需 ${perPersonWeek.toFixed(2)} 单，差距较大！</div>`;
+  }
+
+  // 三级目标
+  document.getElementById('t1now').textContent = converted + ' 条';
+  document.getElementById('t1gap').textContent = Math.max(0,TARGET_M1-converted) + ' 条';
+  document.getElementById('t1pct').textContent = (converted/TARGET_M1*100).toFixed(1) + '%';
+  document.getElementById('t2now').textContent = converted + ' 条';
+  document.getElementById('t2gap').textContent = Math.max(0,TARGET_M4-converted) + ' 条';
+  document.getElementById('t2pct').textContent = (converted/TARGET_M4*100).toFixed(1) + '%';
+  document.getElementById('t3now').textContent = converted + ' 条';
+  document.getElementById('t3gap').textContent = Math.max(0,TARGET_M12-converted) + ' 条';
+  document.getElementById('t3pct').textContent = (converted/TARGET_M12*100).toFixed(1) + '%';
+
+  // 拆解卡片
+  document.getElementById('remainDays').textContent = remainDays + ' 天';
+  document.getElementById('remainWeeks').textContent = remainWeeks.toFixed(1) + ' 周';
+  document.getElementById('totalGap').textContent = gap + ' 条';
+  document.getElementById('perPersonWeek').textContent = perPersonWeek.toFixed(2) + ' 单';
+  document.getElementById('perPersonDay').textContent = perPersonDay.toFixed(2) + ' 单';
+  document.getElementById('ppwLabel').textContent = perPersonWeek.toFixed(2) + ' 单/人/周';
+
+  // 销售卡片（区分已开单）
+  const grid = document.getElementById('salesGrid');
+  grid.innerHTML = ALL_SALES.map(n => {
+    const hero = heroMap[n];
+    const opened = !!hero;
+    return `<div class="sales-chip${opened?' opened':''}">
+      ${opened ? '<div class="badge">✓</div>' : ''}
+      <div class="name">${n}</div>
+      <div class="deals">${opened ? hero.deals+'单' : '—'}</div>
+      <div class="tag">${opened ? '¥'+hero.revenue.toLocaleString() : '目标 '+perPersonWeek.toFixed(2)+'单/周'}</div>
+    </div>`;
+  }).join('');
+
+  // 每周计划
+  const weeklyBody = document.getElementById('weeklyPlan');
+  const totalWeeks = Math.ceil(remainWeeks);
+  let rows = '';
+  let cumulative = 0;
+  const weeklyNeed = gap / remainWeeks;
+  for (let i = 1; i <= totalWeeks; i++) {
+    const start = new Date(today.getTime() + (i-1)*7*msPerDay);
+    const end = new Date(today.getTime() + i*7*msPerDay - msPerDay);
+    if (end > deadline) end.setTime(deadline.getTime());
+    const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
+    cumulative += weeklyNeed;
+    const pct = gap>0 ? Math.min(100, cumulative/gap*100) : 100;
+    rows += `<tr>
+      <td><strong>W${i}</strong></td>
+      <td>${fmt(start)} — ${fmt(end)}</td>
+      <td>${weeklyNeed.toFixed(1)} 单</td>
+      <td>${Math.min(gap,cumulative).toFixed(1)} 单</td>
+      <td>${pct.toFixed(0)}%</td></tr>`;
+  }
+  weeklyBody.innerHTML = rows;
+
+  // 下发节奏
+  const dispatchBody = document.getElementById('dispatchRhythm');
+  const start520 = new Date('2026-05-20T00:00:00+08:00');
+  const end620 = new Date('2026-06-20T00:00:00+08:00');
+  const totalDispatchDays = Math.ceil((end620-start520)/msPerDay) + 1;
+  const perDay = TOTAL_DISPATCH / totalDispatchDays;
+  const end602 = new Date('2026-06-02T00:00:00+08:00');
+  const daysTo602 = Math.ceil((end602-start520)/msPerDay) + 1;
+
+  const periods = [
+    { label:'5.20 — 6.2（已过）', days:daysTo602, done:true },
+    { label:'6.3 — 6.9', days:7, done:false },
+    { label:'6.10 — 6.16', days:7, done:false },
+    { label:'6.17 — 6.20', days:4, done:false },
+  ];
+  let cumDisp = 0;
+  let dispRows = '';
+  periods.forEach((p,i)=>{
+    const disp = Math.round(perDay * p.days);
+    cumDisp += disp;
+    if (i===periods.length-1) cumDisp = TOTAL_DISPATCH;
+    dispRows += `<tr ${p.done?'style="background:#f0fdf4"':''}>
+      <td>${p.label}</td><td>${p.days}天</td><td>~${disp}条</td>
+      <td><strong>~${cumDisp}条</strong></td><td>${(cumDisp/TOTAL_DISPATCH*100).toFixed(0)}%</td></tr>`;
+  });
+  dispatchBody.innerHTML = dispRows;
+
+  // 英雄榜编辑表
+  renderHeroEdit();
+
+  // 排名榜
+  renderRankingTable(heroMap, target);
+}
+
+// ===== 英雄榜编辑表 =====
+function renderHeroEdit() {
+  const body = document.getElementById('heroEditBody');
+  body.innerHTML = ALL_SALES.map(n => {
+    const hero = HERO_DATA.find(h => h.name === n);
+    const deals = hero ? hero.deals : 0;
+    const revenue = hero ? hero.revenue : 0;
+    const tag = hero ? hero.tag : '—';
+    return `<tr>
+      <td><strong>${n}</strong></td>
+      <td><input type="number" value="${deals}" min="0" style="width:70px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;text-align:center;font-size:14px" onchange="updateHero('${n}','deals',this.value)" oninput="updateHero('${n}','deals',this.value)"></td>
+      <td><input type="number" value="${revenue}" min="0" step="100" style="width:110px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;text-align:center;font-size:14px" onchange="updateHero('${n}','revenue',this.value)" oninput="updateHero('${n}','revenue',this.value)"></td>
+      <td style="font-size:12px;color:var(--text2)">${tag}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateHero(name, field, val) {
+  const v = parseInt(val) || 0;
+  let hero = HERO_DATA.find(h => h.name === name);
+  if (v > 0) {
+    if (!hero) {
+      hero = { name, deals:0, revenue:0, tag:'📝 手动录入', tagClass:'tag-blue' };
+      HERO_DATA.push(hero);
+    }
+    hero[field] = v;
+  } else if (hero) {
+    hero[field] = 0;
+    if (hero.deals <= 0 && hero.revenue <= 0) {
+      const idx = HERO_DATA.indexOf(hero);
+      HERO_DATA.splice(idx, 1);
+    }
+  }
+  recalc();
+}
+
+// ===== 排名榜渲染 =====
+function renderRankingTable(heroMap, target) {
+  // 构建全量排名数据
+  const rankData = ALL_SALES.map(name => {
+    const h = heroMap[name];
+    return {
+      name,
+      deals: h ? h.deals : 0,
+      revenue: h ? h.revenue : 0,
+      avg: h && h.deals > 0 ? Math.round(h.revenue / h.deals) : 0,
+      opened: !!h,
+      tag: h ? h.tag : '',
+    };
+  });
+
+  // 排序：单量↓ → 收款↓
+  rankData.sort((a,b) => {
+    if (b.deals !== a.deals) return b.deals - a.deals;
+    return b.revenue - a.revenue;
+  });
+
+  const maxDeals = rankData[0]?.deals || 1;
+  const rankEmojis = ['🥇','🥈','🥉'];
+
+  const rows = rankData.map((r, i) => {
+    const rank = i + 1;
+    const rankCls = rank <= 3 ? `rank-${rank}` : '';
+    const dealsCls = r.deals === 0 ? 'zero' : '';
+    const rowCls = r.opened ? 'top-row' : 'empty-row';
+    const dealsBar = maxDeals > 0 ? (r.deals / maxDeals * 100) : 0;
+
+    return `<tr class="${rowCls}">
+      <td class="rank-num ${rankCls}">${rank <= 3 ? rankEmojis[rank-1] : '#'+rank}</td>
+      <td class="rank-name">${r.name}</td>
+      <td style="font-size:12px;">${r.opened ? `<span class="status-dot on"></span>已开单` : `<span class="status-dot off"></span>待开单`}</td>
+      <td><span class="rank-deals ${dealsCls}">${r.deals}</span> <span style="font-size:11px;color:var(--text2)">单</span>
+        <div class="rank-bar-wrap"><div class="rank-bar-fill" style="width:${dealsBar}%"></div></div>
+      </td>
+      <td class="rank-revenue">${r.revenue > 0 ? '¥'+r.revenue.toLocaleString() : '—'}</td>
+      <td class="rank-avg">${r.avg > 0 ? '¥'+r.avg.toLocaleString() : '—'}</td>
+      <td style="font-size:11px;">${r.opened ? `<span class="hero-tag ${(HERO_DATA.find(h=>h.name===r.name)||{}).tagClass||'tag-blue'}">${r.tag}</span>` : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('rankingTableWrap').innerHTML = `
+    <table class="rank-table">
+      <thead><tr>
+        <th>排名</th><th>姓名</th><th>状态</th><th>单量</th><th>收款</th><th>单均</th><th>荣誉</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function resetAll() {
+  // 恢复英雄榜
+  HERO_DATA.length = 0;
+  HERO_DATA.push({ name:'董晓玉', deals:3, revenue:4000, tag:'📦 单量最多', tagClass:'tag-blue' });
+  HERO_DATA.push({ name:'徐红甫', deals:2, revenue:11000, tag:'🚀 首单突破', tagClass:'tag-green' });
+  HERO_DATA.push({ name:'夏忠秋', deals:1, revenue:20000, tag:'💰 金额之王', tagClass:'tag-purple' });
+  HERO_DATA.push({ name:'柳江', deals:1, revenue:4000, tag:'✨ 稳步开局', tagClass:'tag-green' });
+  document.getElementById('inDispatched').value = 903;
+  document.getElementById('inToday').value = '2026-06-03';
+  document.getElementById('inTarget').value = 60;
+  recalc();
+}
+
+// 初始
+recalc();
+</script>
+</body>
+</html>
