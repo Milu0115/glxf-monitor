@@ -308,26 +308,11 @@
     </div>
   </div>
 
-  <!-- ====== 三级目标拆解 ====== -->
-  <div class="section">
-    <h2>📐 三级转化目标 & 缺口拆解</h2>
-    <table>
-      <thead><tr><th>考核节点</th><th>考核时间</th><th>目标转化率</th><th>目标数</th><th>已转化</th><th>缺口</th><th>完成率</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>🔴 首月</strong></td><td>7月20日</td><td>3%</td><td class="highlight">60条</td>
-          <td id="t1now">--</td><td id="t1gap">--</td><td id="t1pct">--</td>
-        </tr>
-        <tr>
-          <td><strong>🟡 4月</strong></td><td>10月20日</td><td>5%</td><td>100条</td>
-          <td id="t2now">--</td><td id="t2gap">--</td><td id="t2pct">--</td>
-        </tr>
-        <tr>
-          <td><strong>🟢 12月</strong></td><td>次年6月20日</td><td>8%</td><td>160条</td>
-          <td id="t3now">--</td><td id="t3gap">--</td><td id="t3pct">--</td>
-        </tr>
-      </tbody>
-    </table>
+  <!-- ====== 每人完成进度 ====== -->
+  <div class="section" id="progressSection">
+    <h2>📊 每人完成进度</h2>
+    <div class="subtitle">个人目标：60条÷10人 = 6条/人 ｜ 剩余 <span id="progressDays">--</span> 天</div>
+    <div class="rank-table-wrap" id="progressTableWrap"></div>
   </div>
 
   <!-- ====== 每人每周拆解 ====== -->
@@ -364,28 +349,8 @@
         </div>
       </div>
 
-      <!-- 10人销售卡片（区分已开单/未开单） -->
-      <h3 style="font-size:14px;margin-bottom:8px;color:var(--text2);">👤 10名销售 · 已开单🟢 vs 待开单⚪ · 每人每周目标 <strong id="ppwLabel">--</strong></h3>
-      <div class="sales-grid" id="salesGrid"></div>
-
-      <!-- 每周计划 -->
-      <div style="margin-top:20px;padding-bottom:20px;">
-        <table>
-          <thead><tr><th>周次</th><th>日期区间</th><th>每周需完成</th><th>累计</th><th>完成率</th></tr></thead>
-          <tbody id="weeklyPlan"></tbody>
-        </table>
-      </div>
+      <!-- 拆解概览（仅保留总览卡片） -->
     </div>
-  </div>
-
-  <!-- ====== 下发节奏 ====== -->
-  <div class="section">
-    <h2>📤 线索下发节奏预估（5.20-6.20 · 均匀模型）</h2>
-    <table>
-      <thead><tr><th>时间段</th><th>天数</th><th>预计下发</th><th>累计</th><th>完成度</th></tr></thead>
-      <tbody id="dispatchRhythm"></tbody>
-    </table>
-    <div class="note" style="margin-top:0;">* 按2,000条/31天均匀分发估算，实际以系统下发数据为准</div>
   </div>
 
   <p class="note">数据截止：2026年6月2日 ｜ 10名销售：惠红玉、于洋、董晓玉、卢艳、徐红甫、王潇、万斯琦、朱燕昭、柳江、夏忠秋 ｜ 首月考核 7.20</p>
@@ -402,9 +367,7 @@ const HERO_DATA = [
 
 const ALL_SALES = ['惠红玉','于洋','董晓玉','卢艳','徐红甫','王潇','万斯琦','朱燕昭','柳江','夏忠秋'];
 const TOTAL_DISPATCH = 2000;
-const TARGET_M1 = 60;
-const TARGET_M4 = 100;
-const TARGET_M12 = 160;
+const TARGET = 60;
 
 function getHeroMap() {
   const m = {};
@@ -471,92 +434,21 @@ function recalc() {
     gapEl.innerHTML = `<div class="alert danger">🔴 预警：每人每周需 ${perPersonWeek.toFixed(2)} 单，差距较大！</div>`;
   }
 
-  // 三级目标
-  document.getElementById('t1now').textContent = converted + ' 条';
-  document.getElementById('t1gap').textContent = Math.max(0,TARGET_M1-converted) + ' 条';
-  document.getElementById('t1pct').textContent = (converted/TARGET_M1*100).toFixed(1) + '%';
-  document.getElementById('t2now').textContent = converted + ' 条';
-  document.getElementById('t2gap').textContent = Math.max(0,TARGET_M4-converted) + ' 条';
-  document.getElementById('t2pct').textContent = (converted/TARGET_M4*100).toFixed(1) + '%';
-  document.getElementById('t3now').textContent = converted + ' 条';
-  document.getElementById('t3gap').textContent = Math.max(0,TARGET_M12-converted) + ' 条';
-  document.getElementById('t3pct').textContent = (converted/TARGET_M12*100).toFixed(1) + '%';
-
-  // 拆解卡片
+  // 拆解概览卡片
   document.getElementById('remainDays').textContent = remainDays + ' 天';
   document.getElementById('remainWeeks').textContent = remainWeeks.toFixed(1) + ' 周';
   document.getElementById('totalGap').textContent = gap + ' 条';
   document.getElementById('perPersonWeek').textContent = perPersonWeek.toFixed(2) + ' 单';
   document.getElementById('perPersonDay').textContent = perPersonDay.toFixed(2) + ' 单';
-  document.getElementById('ppwLabel').textContent = perPersonWeek.toFixed(2) + ' 单/人/周';
-
-  // 销售卡片（区分已开单）
-  const grid = document.getElementById('salesGrid');
-  grid.innerHTML = ALL_SALES.map(n => {
-    const hero = heroMap[n];
-    const opened = !!hero;
-    return `<div class="sales-chip${opened?' opened':''}">
-      ${opened ? '<div class="badge">✓</div>' : ''}
-      <div class="name">${n}</div>
-      <div class="deals">${opened ? hero.deals+'单' : '—'}</div>
-      <div class="tag">${opened ? '¥'+hero.revenue.toLocaleString() : '目标 '+perPersonWeek.toFixed(2)+'单/周'}</div>
-    </div>`;
-  }).join('');
-
-  // 每周计划
-  const weeklyBody = document.getElementById('weeklyPlan');
-  const totalWeeks = Math.ceil(remainWeeks);
-  let rows = '';
-  let cumulative = 0;
-  const weeklyNeed = gap / remainWeeks;
-  for (let i = 1; i <= totalWeeks; i++) {
-    const start = new Date(today.getTime() + (i-1)*7*msPerDay);
-    const end = new Date(today.getTime() + i*7*msPerDay - msPerDay);
-    if (end > deadline) end.setTime(deadline.getTime());
-    const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
-    cumulative += weeklyNeed;
-    const pct = gap>0 ? Math.min(100, cumulative/gap*100) : 100;
-    rows += `<tr>
-      <td><strong>W${i}</strong></td>
-      <td>${fmt(start)} — ${fmt(end)}</td>
-      <td>${weeklyNeed.toFixed(1)} 单</td>
-      <td>${Math.min(gap,cumulative).toFixed(1)} 单</td>
-      <td>${pct.toFixed(0)}%</td></tr>`;
-  }
-  weeklyBody.innerHTML = rows;
-
-  // 下发节奏
-  const dispatchBody = document.getElementById('dispatchRhythm');
-  const start520 = new Date('2026-05-20T00:00:00+08:00');
-  const end620 = new Date('2026-06-20T00:00:00+08:00');
-  const totalDispatchDays = Math.ceil((end620-start520)/msPerDay) + 1;
-  const perDay = TOTAL_DISPATCH / totalDispatchDays;
-  const end602 = new Date('2026-06-02T00:00:00+08:00');
-  const daysTo602 = Math.ceil((end602-start520)/msPerDay) + 1;
-
-  const periods = [
-    { label:'5.20 — 6.2（已过）', days:daysTo602, done:true },
-    { label:'6.3 — 6.9', days:7, done:false },
-    { label:'6.10 — 6.16', days:7, done:false },
-    { label:'6.17 — 6.20', days:4, done:false },
-  ];
-  let cumDisp = 0;
-  let dispRows = '';
-  periods.forEach((p,i)=>{
-    const disp = Math.round(perDay * p.days);
-    cumDisp += disp;
-    if (i===periods.length-1) cumDisp = TOTAL_DISPATCH;
-    dispRows += `<tr ${p.done?'style="background:#f0fdf4"':''}>
-      <td>${p.label}</td><td>${p.days}天</td><td>~${disp}条</td>
-      <td><strong>~${cumDisp}条</strong></td><td>${(cumDisp/TOTAL_DISPATCH*100).toFixed(0)}%</td></tr>`;
-  });
-  dispatchBody.innerHTML = dispRows;
 
   // 英雄榜编辑表
   renderHeroEdit();
 
   // 排名榜
   renderRankingTable(heroMap, target);
+
+  // 每人完成进度
+  renderProgressTable(heroMap, target, remainDays);
 }
 
 // ===== 英雄榜编辑表 =====
@@ -646,6 +538,48 @@ function renderRankingTable(heroMap, target) {
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
+}
+
+// ===== 每人完成进度 =====
+function renderProgressTable(heroMap, target, remainDays) {
+  const perPersonTarget = target / ALL_SALES.length; // 每人6条
+
+  const progressData = ALL_SALES.map(name => {
+    const h = heroMap[name];
+    const deals = h ? h.deals : 0;
+    const revenue = h ? h.revenue : 0;
+    const pct = (deals / perPersonTarget * 100);
+    return { name, deals, revenue, pct: Math.min(100, pct), opened: !!h };
+  });
+
+  // 排序：完成率↓
+  progressData.sort((a,b) => b.pct - a.pct);
+
+  const rows = progressData.map(r => {
+    const fillColor = r.pct >= 100 ? 'var(--success)' : r.pct >= 50 ? 'var(--primary)' : r.pct > 0 ? 'var(--warning)' : '#e2e8f0';
+    return `<tr>
+      <td class="rank-name">${r.name}</td>
+      <td>${r.opened ? '<span class="status-dot on"></span>已开单' : '<span class="status-dot off"></span>待开单'}</td>
+      <td style="font-weight:800;font-size:15px;">${r.deals} / ${perPersonTarget.toFixed(0)} 条</td>
+      <td style="width:200px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="rank-bar-wrap" style="flex:1;"><div class="rank-bar-fill" style="width:${r.pct}%;background:${fillColor};"></div></div>
+          <span style="font-weight:700;font-size:13px;min-width:42px;">${r.pct.toFixed(0)}%</span>
+        </div>
+      </td>
+      <td style="font-weight:600;color:#7c3aed;">${r.revenue > 0 ? '¥'+r.revenue.toLocaleString() : '—'}</td>
+      <td style="font-size:12px;">${r.opened ? '还需'+(perPersonTarget-r.deals).toFixed(0)+'条' : '未开单'}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('progressTableWrap').innerHTML = `
+    <table class="rank-table">
+      <thead><tr>
+        <th>姓名</th><th>状态</th><th>完成单量</th><th>进度条</th><th>收款</th><th>距个人目标</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  document.getElementById('progressDays').textContent = remainDays;
 }
 
 function resetAll() {
